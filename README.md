@@ -38,7 +38,7 @@ cd ~/agy-nvidia
 
 # install files (see install.sh)
 bash install.sh
-
+mkdir -p ~/.config/agy-nvidia
 # edit the env file created by install.sh
 nano ~/.config/agy-nvidia/.env
 # Required: NVIDIA_API_KEY=nvapi-...
