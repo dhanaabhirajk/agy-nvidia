@@ -48,4 +48,14 @@ if ! curl -fsS --max-time 2 http://127.0.0.1:4000/health/liveliness >/dev/null 2
 fi
 export GEMINI_API_KEY="${LITELLM_MASTER_KEY:-$NVIDIA_API_KEY}"
 export GOOGLE_GEMINI_BASE_URL="http://127.0.0.1:4000"
-exec ~/.local/bin/agy --gemini_dir="$HOME/.gemini-agy-nvidia" "$@"
+mode_provided=false
+for arg in "$@"; do
+  case "$arg" in
+    --mode|--mode=*) mode_provided=true; break ;;
+  esac
+done
+if [ "$mode_provided" = true ]; then
+  exec "$HOME/.local/bin/agy" --gemini_dir="$HOME/.gemini-agy-nvidia" "$@"
+else
+  exec "$HOME/.local/bin/agy" --gemini_dir="$HOME/.gemini-agy-nvidia" --mode auto "$@"
+fi

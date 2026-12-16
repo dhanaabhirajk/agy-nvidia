@@ -75,6 +75,8 @@ This is not required for normal use; `agy-nvidia` starts the proxy on demand.
 | `agy-nvidia --help` | Same flags as `agy` |
 | `agy` | Original Google-auth CLI (untouched) |
 
+`agy-nvidia` starts CLI sessions in Auto mode by default. Override it with `--mode plan` or `--mode accept-edits`; an explicit `--mode` is preserved.
+
 The wrapper `~/.local/bin/agy-nvidia` does:
 
 1. Loads `~/.config/agy-nvidia/.env` (`NVIDIA_API_KEY` and optional `LITELLM_MASTER_KEY`)
