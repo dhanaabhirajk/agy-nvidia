@@ -75,7 +75,7 @@ This is not required for normal use; `agy-nvidia` starts the proxy on demand.
 | `agy-nvidia --help` | Same flags as `agy` |
 | `agy` | Original Google-auth CLI (untouched) |
 
-When started without arguments in a terminal, `agy-nvidia` prompts for Auto, Plan, Accept edits, or Default (press Enter for Auto). The selection is saved as `agentMode` in the isolated NVIDIA settings. Other invocations default to Auto; an explicit `--mode` bypasses the prompt and is preserved.
+`agy-nvidia` starts in Auto mode without a chooser and saves `agentMode: auto` in the isolated NVIDIA settings. An explicit `--mode` overrides and persists the selected mode.
 
 The wrapper `~/.local/bin/agy-nvidia` does:
 
