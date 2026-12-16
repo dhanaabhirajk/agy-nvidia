@@ -1,5 +1,6 @@
 {
   "colorScheme": "dark",
+  "agentMode": "auto",
   "model": "Gemini 3.1 Pro (Low)",
   "modelProvider": "gemini",
   "trustedWorkspaces": [

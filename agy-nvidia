@@ -48,13 +48,56 @@ if ! curl -fsS --max-time 2 http://127.0.0.1:4000/health/liveliness >/dev/null 2
 fi
 export GEMINI_API_KEY="${LITELLM_MASTER_KEY:-$NVIDIA_API_KEY}"
 export GOOGLE_GEMINI_BASE_URL="http://127.0.0.1:4000"
+settings_file="$HOME/.gemini-agy-nvidia/antigravity-cli/settings.json"
+
+persist_agent_mode() {
+  if ! python3 - "$settings_file" "$1" <<'PY'
+import json
+import os
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+settings = json.loads(path.read_text())
+if not isinstance(settings, dict):
+    raise SystemExit(f"agy-nvidia: invalid settings object in {path}")
+settings["agentMode"] = sys.argv[2]
+temporary = path.with_name(path.name + ".tmp")
+temporary.write_text(json.dumps(settings, indent=2) + "\n")
+temporary.chmod(path.stat().st_mode & 0o777)
+os.replace(temporary, path)
+PY
+  then
+    echo "agy-nvidia: unable to save Agent Mode in $settings_file" >&2
+    exit 1
+  fi
+}
+
 mode_provided=false
+mode_value=''
+expect_mode_value=false
 for arg in "$@"; do
+  if [ "$arg" = "--" ]; then break; fi
+  if [ "$expect_mode_value" = true ]; then
+    mode_value="$arg"
+    expect_mode_value=false
+    continue
+  fi
   case "$arg" in
-    --mode|--mode=*) mode_provided=true; break ;;
+    --mode)
+      mode_provided=true
+      expect_mode_value=true
+      ;;
+    --mode=*)
+      mode_provided=true
+      mode_value="${arg#--mode=}"
+      ;;
   esac
 done
 if [ "$mode_provided" = true ]; then
+  case "$mode_value" in
+    auto|plan|accept-edits|default) persist_agent_mode "$mode_value" ;;
+  esac
   exec "$HOME/.local/bin/agy" --gemini_dir="$HOME/.gemini-agy-nvidia" "$@"
 fi
 
@@ -75,6 +118,8 @@ if [ "$#" -eq 0 ] && [ -t 0 ]; then
   esac
 fi
 
+if [ "$use_mode" = false ]; then selected_mode=default; fi
+persist_agent_mode "$selected_mode"
 if [ "$use_mode" = true ]; then
   exec "$HOME/.local/bin/agy" --gemini_dir="$HOME/.gemini-agy-nvidia" --mode "$selected_mode" "$@"
 else
