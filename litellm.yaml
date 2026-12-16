@@ -35,7 +35,6 @@ model_list:
     litellm_params: *pro
   - model_name: gpt-oss-120b-medium
     litellm_params: *pro
-
   # -- 3.6 -> Nemotron Nano Omni --
   - model_name: gemini-3.6-flash-high
     litellm_params: &free
@@ -60,6 +59,10 @@ model_list:
   - model_name: gemini-3.7-flash-low
     litellm_params: *super
   - model_name: gemini-3.7-flash
+    litellm_params: *super
+  - model_name: gemini-4-argon
+    litellm_params: *pro
+  - model_name: gemini-4-hydrogen
     litellm_params: *super
 
   # -- 3.8 -> Nemotron Ultra 550B --
