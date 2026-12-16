@@ -1,13 +1,12 @@
 # LiteLLM proxy: translates Antigravity CLI's Gemini-format requests
 # into OpenAI-format calls against NVIDIA build.nvidia.com.
-# Preset: 3.7 -> Nemotron Super 120B, 3.8 -> Nemotron Ultra 550B,
-# 3.6 -> Llama vision, pro/low/high -> DeepSeek.
+# Model routes use IDs verified against NVIDIA's live catalog.
 # These are NVIDIA-hosted free-tier models with larger context windows.
 model_list:
-  # -- pro / low / high efforts -> DeepSeek --
+  # -- pro / low / high efforts -> Nemotron Super VL 120B --
   - model_name: gemini-3.1-pro-preview
     litellm_params: &pro
-      model: openai/deepseek-ai/deepseek-v4.1-flash
+      model: openai/nvidia/nemotron-3.5-super-vl-120b-a12b
       api_base: https://integrate.api.nvidia.com/v1
       api_key: os.environ/NVIDIA_API_KEY
   - model_name: gemini-3.1-flash-lite-preview
@@ -37,10 +36,10 @@ model_list:
   - model_name: gpt-oss-120b-medium
     litellm_params: *pro
 
-  # -- 3.6 -> free/stable vision --
+  # -- 3.6 -> Nemotron Nano Omni --
   - model_name: gemini-3.6-flash-high
     litellm_params: &free
-      model: openai/meta/llama-3.2-11b-vision-instruct
+      model: openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
       api_base: https://integrate.api.nvidia.com/v1
       api_key: os.environ/NVIDIA_API_KEY
   - model_name: gemini-3.6-flash-medium
@@ -50,10 +49,10 @@ model_list:
   - model_name: gemini-3.6-flash
     litellm_params: *free
 
-  # -- 3.7 -> Nemotron Super 120B --
+  # -- 3.7 -> Nemotron Lightning --
   - model_name: gemini-3.7-flash-high
     litellm_params: &super
-      model: openai/nvidia/nemotron-3-super-120b-a12b
+      model: openai/nvidia/nemotron-3.5-lightning-30b-a3b
       api_base: https://integrate.api.nvidia.com/v1
       api_key: os.environ/NVIDIA_API_KEY
   - model_name: gemini-3.7-flash-medium
@@ -77,19 +76,20 @@ model_list:
     litellm_params: *ultra
 
   # Router targets used only after a pre-stream failure.
-  - model_name: router-nemotron-super
+  - model_name: router-nemotron-lightning
     litellm_params: *super
+  - model_name: router-nemotron-super-vl
+    litellm_params: *pro
   - model_name: router-nemotron-ultra
     litellm_params: *ultra
-  - model_name: router-llama-vision
+  - model_name: router-nemotron-nano
     litellm_params: *free
-  - model_name: router-deepseek
-    litellm_params: *pro
 
 # Fallbacks are intentionally one-way. Never point an alias back to an alias
 # that can point back to it: recursive fallback chains create loops and can
 # turn one upstream failure into repeated requests.
 fallbacks:
+  - gemini-3.1-pro-preview: [router-nemotron-lightning, router-nemotron-ultra, router-nemotron-nano]
   - gemini-3.7-flash-high: [gemini-3.7-flash-medium, gemini-3.1-pro-preview, gemini-3.6-flash-medium]
   - gemini-3.7-flash-medium: [gemini-3.1-pro-preview, gemini-3.6-flash-medium]
   - gemini-3.7-flash-low: [gemini-3.7-flash-medium, gemini-3.1-pro-preview, gemini-3.6-flash-medium]

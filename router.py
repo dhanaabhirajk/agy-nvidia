@@ -33,10 +33,10 @@ MAX_PROBES = 8
 # These aliases are stable router targets. The model list in litellm.yaml is
 # deliberately kept as the source of truth for the real upstream model.
 CANDIDATES = [
-    ("openai/nvidia/nemotron-3-super-120b-a12b", "router-nemotron-super"),
+    ("openai/nvidia/nemotron-3.5-super-vl-120b-a12b", "router-nemotron-super-vl"),
+    ("openai/nvidia/nemotron-3.5-lightning-30b-a3b", "router-nemotron-lightning"),
     ("openai/nvidia/nemotron-3-ultra-550b-a55b", "router-nemotron-ultra"),
-    ("openai/meta/llama-3.2-11b-vision-instruct", "router-llama-vision"),
-    ("openai/deepseek-ai/deepseek-v4.1-flash", "router-deepseek"),
+    ("openai/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "router-nemotron-nano"),
 ]
 
 backend: subprocess.Popen[bytes] | None = None

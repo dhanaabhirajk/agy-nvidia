@@ -21,10 +21,14 @@ if ! curl -fsS --max-time 2 http://127.0.0.1:4000/health/liveliness >/dev/null 2
     trap 'rmdir "$lock" 2>/dev/null || true' EXIT
     cd "$HOME/.config/agy-nvidia"
     if command -v systemctl >/dev/null 2>&1 && \
+       [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ] && \
        systemctl --user cat agy-nvidia-proxy.service >/dev/null 2>&1; then
       # Use one owner for the proxy. Starting a second manual LiteLLM process
       # can make LiteLLM silently choose a random port when :4000 is occupied.
-      systemctl --user start agy-nvidia-proxy.service >/dev/null 2>&1 || true
+      if ! systemctl --user start agy-nvidia-proxy.service >/dev/null 2>&1; then
+        echo "agy-nvidia: failed to start agy-nvidia-proxy.service." >&2
+        exit 1
+      fi
     else
       nohup "$HOME/.local/bin/litellm" --config litellm.yaml --port 4000 --host 127.0.0.1 \
         > litellm.log 2>&1 &
@@ -42,6 +46,6 @@ if ! curl -fsS --max-time 2 http://127.0.0.1:4000/health/liveliness >/dev/null 2
     exit 1
   fi
 fi
-export GEMINI_API_KEY="$NVIDIA_API_KEY"
+export GEMINI_API_KEY="${LITELLM_MASTER_KEY:-$NVIDIA_API_KEY}"
 export GOOGLE_GEMINI_BASE_URL="http://127.0.0.1:4000"
 exec ~/.local/bin/agy --gemini_dir="$HOME/.gemini-agy-nvidia" "$@"
