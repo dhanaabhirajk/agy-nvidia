@@ -33,17 +33,19 @@ The web UI is a local browser interface served on port `5173`. It uses the route
 uv tool install --python 3.12 'litellm[proxy]'
 
 # clone this repo
-git clone https://github.com/imObito/agy-nvidia.git ~/agy-nvidia
+git clone https://github.com/dhanaabhirajk/agy-nvidia.git ~/agy-nvidia
 cd ~/agy-nvidia
 
 # install files (see install.sh)
 bash install.sh
 
-# put your NVIDIA API key in the env file (never commit this file)
-echo 'NVIDIA_API_KEY=nvapi-...' > ~/.config/agy-nvidia/.env
+# edit the env file created by install.sh
+nano ~/.config/agy-nvidia/.env
+# Required: NVIDIA_API_KEY=nvapi-...
+# Optional: LITELLM_MASTER_KEY=... (only if your LiteLLM proxy uses a master key)
 chmod 600 ~/.config/agy-nvidia/.env
 
-# run — TUI, same flags as plain agy
+# run — the wrapper starts the local proxy automatically
 agy-nvidia
 agy-nvidia -p "Reply with exactly: AGY NVIDIA WORKS"   # one-shot test
 agy-nvidia -c                                           # continue last conversation
@@ -51,11 +53,15 @@ agy-nvidia -c                                           # continue last conversa
 
 Plain `agy` still uses Google sign-in exactly as before.
 
-Optional — start proxy at boot:
+`NVIDIA_API_KEY` authenticates requests to NVIDIA. If LiteLLM has `LITELLM_MASTER_KEY` configured, put the same value in this `.env`; the wrapper uses it to authenticate `agy` to the local proxy. Otherwise, the wrapper uses `NVIDIA_API_KEY` for the local proxy connection. Do not share or commit either key.
+
+Optional — keep the proxy running at login on a Linux systemd host:
 
 ```bash
 systemctl --user enable --now agy-nvidia-proxy
 ```
+
+This is not required for normal use; `agy-nvidia` starts the proxy on demand.
 
 ---
 
@@ -69,11 +75,11 @@ systemctl --user enable --now agy-nvidia-proxy
 | `agy-nvidia --help` | Same flags as `agy` |
 | `agy` | Original Google-auth CLI (untouched) |
 
-The wrapper `~/.local/bin/agy-nvidia` (20 lines) does:
+The wrapper `~/.local/bin/agy-nvidia` does:
 
-1. Loads `~/.config/agy-nvidia/.env` (`NVIDIA_API_KEY`)
-2. Starts LiteLLM on `:4000` if not already alive (health check `/health/liveliness`)
-3. Sets `GEMINI_API_KEY` + `GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:4000` (scoped to this process)
+1. Loads `~/.config/agy-nvidia/.env` (`NVIDIA_API_KEY` and optional `LITELLM_MASTER_KEY`)
+2. Starts the local proxy on `127.0.0.1:4000` if it is not already healthy
+3. Sets `GEMINI_API_KEY` to `LITELLM_MASTER_KEY` when present, otherwise `NVIDIA_API_KEY`; sets `GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:4000`
 4. `exec agy --gemini_dir=~/.gemini-agy-nvidia "$@"`
 
 ## 3. Web interface
@@ -113,7 +119,7 @@ For browser deployments, API calls must go through a same-origin backend. Do not
 | `settings.json` | Template for `~/.gemini-agy-nvidia/antigravity-cli/settings.json` (`modelProvider: gemini`) | ✅ |
 | `systemd/agy-nvidia-proxy.service` | Optional persistent systemd user unit | ✅ |
 | `install.sh` | One-shot installer | ✅ |
-| `~/.config/agy-nvidia/.env` | `NVIDIA_API_KEY=nvapi-...` — **never commit** | ❌ (gitignored) |
+| `~/.config/agy-nvidia/.env` | `NVIDIA_API_KEY=nvapi-...`; optional `LITELLM_MASTER_KEY=...` — **never commit** | ❌ (gitignored) |
 | `~/.gemini-agy-nvidia/` | Isolated `agy` config (history, conversations) — wrapper only | ❌ |
 | `~/.gemini/` | Real Antigravity config — **never written** (verified via `stat` mtimes) | n/a |
 
@@ -124,6 +130,15 @@ For browser deployments, API calls must go through a same-origin backend. Do not
 The model catalog is larger than the four currently used by the initial router profile. The UI and router should treat the catalog as dynamic: chat-capable NVIDIA models can be added to the model registry and health-checked in parallel, while embeddings, safety, moderation, image, and video models should be excluded from chat routing.
 
 The current `litellm.yaml` profile keeps the Gemini aliases stable and maps them to the configured NVIDIA group targets. The router can probe additional eligible models independently and retry the original request once through the first healthy responder. Do not assume that a model appearing in the catalog is permanently healthy or suitable for agent/tool use; verify it with a small probe first.
+
+Current configured routes:
+
+| AGY model alias | NVIDIA model |
+|---|---|
+| `gemini-4-argon` and `gemini-3.1-pro-*` | `nvidia/nemotron-3.5-super-vl-120b-a12b` |
+| `gemini-4-hydrogen` and `gemini-3.7-flash-*` | `nvidia/nemotron-3.5-lightning-30b-a3b` |
+| `gemini-3.6-flash-*` | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` |
+| `gemini-3.8-flash-*` | `nvidia/nemotron-3-ultra-550b-a55b` |
 
 ### Official NVIDIA NIM Model Catalog (Free Tier Supported)
 
