@@ -56,6 +56,27 @@ for arg in "$@"; do
 done
 if [ "$mode_provided" = true ]; then
   exec "$HOME/.local/bin/agy" --gemini_dir="$HOME/.gemini-agy-nvidia" "$@"
+fi
+
+selected_mode=auto
+use_mode=true
+if [ "$#" -eq 0 ] && [ -t 0 ]; then
+  printf 'Choose agent mode:\n  1) Auto (default)\n  2) Plan\n  3) Accept edits\n  4) Default\nSelection [1]: '
+  read -r selection || selection=''
+  case "$selection" in
+    ''|1) ;;
+    2) selected_mode=plan ;;
+    3) selected_mode=accept-edits ;;
+    4) use_mode=false ;;
+    *)
+      echo "agy-nvidia: choose 1, 2, 3, or 4." >&2
+      exit 2
+      ;;
+  esac
+fi
+
+if [ "$use_mode" = true ]; then
+  exec "$HOME/.local/bin/agy" --gemini_dir="$HOME/.gemini-agy-nvidia" --mode "$selected_mode" "$@"
 else
-  exec "$HOME/.local/bin/agy" --gemini_dir="$HOME/.gemini-agy-nvidia" --mode auto "$@"
+  exec "$HOME/.local/bin/agy" --gemini_dir="$HOME/.gemini-agy-nvidia" "$@"
 fi
