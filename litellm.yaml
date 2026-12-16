@@ -77,6 +77,9 @@ model_list:
     litellm_params: *ultra
   - model_name: gemini-3.8-flash-low
     litellm_params: *ultra
+  # Auto prefers Nemotron Ultra and falls through to other healthy routes.
+  - model_name: auto
+    litellm_params: *ultra
 
   # Router targets used only after a pre-stream failure.
   - model_name: router-nemotron-lightning
@@ -92,6 +95,7 @@ model_list:
 # that can point back to it: recursive fallback chains create loops and can
 # turn one upstream failure into repeated requests.
 fallbacks:
+  - auto: [router-nemotron-ultra, router-nemotron-lightning, router-nemotron-super-vl, router-nemotron-nano]
   - gemini-3.1-pro-preview: [router-nemotron-lightning, router-nemotron-ultra, router-nemotron-nano]
   - gemini-3.7-flash-high: [gemini-3.7-flash-medium, gemini-3.1-pro-preview, gemini-3.6-flash-medium]
   - gemini-3.7-flash-medium: [gemini-3.1-pro-preview, gemini-3.6-flash-medium]
